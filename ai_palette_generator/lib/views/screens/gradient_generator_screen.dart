@@ -6,6 +6,7 @@ import 'package:ai_palette_generator/controllers/gradient_favorites_controller.d
 import 'package:ai_palette_generator/localization/app_local.dart';
 import 'package:ai_palette_generator/models/gradient_alignment_type.dart';
 import 'package:ai_palette_generator/models/gradient_palette.dart';
+import 'package:ai_palette_generator/utils/responsive_utils.dart';
 
 class GradientGeneratorScreen extends ConsumerStatefulWidget {
   final GradientPalette? existingGradient;
@@ -27,6 +28,11 @@ class _GradientGeneratorScreenState
   @override
   void initState() {
     super.initState();
+    _initializeGradient();
+  }
+
+  /// Initialize gradient from existing or create new
+  void _initializeGradient() {
     if (widget.existingGradient != null) {
       final gradient = widget.existingGradient!;
       _gradientColors = List.from(gradient.colors);
@@ -45,6 +51,7 @@ class _GradientGeneratorScreenState
     _checkIfFavorite();
   }
 
+  /// Check if gradient is already in favorites
   void _checkIfFavorite() {
     final isFav = ref
         .read(gradientFavoritesProvider.notifier)
@@ -56,13 +63,21 @@ class _GradientGeneratorScreenState
     }
   }
 
+  /// Toggle favorite status
   void _toggleFavorite() {
+    final l10n = AppLocal.of(context);
     final notifier = ref.read(gradientFavoritesProvider.notifier);
+
     if (_isFavorite) {
       notifier.removeGradient(_gradientId);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text("تم الحذف من المفضلة")));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n.gradientRemovedFromFavorites),
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
     } else {
       final newGradient = GradientPalette(
         id: _gradientId,
@@ -70,134 +85,29 @@ class _GradientGeneratorScreenState
         alignmentType: _alignmentType,
       );
       notifier.addGradient(newGradient);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocal.of(context).gradientSaved)),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n.gradientSaved),
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
     }
+
     setState(() {
       _isFavorite = !_isFavorite;
     });
   }
 
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocal.of(context);
-    final theme = Theme.of(context);
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.gradientScreenTitle),
-        backgroundColor: theme.scaffoldBackgroundColor,
-        elevation: 0,
-        actions: [
-          IconButton(
-            icon: Icon(
-              _isFavorite ? Icons.favorite : Icons.favorite_border,
-              color: _isFavorite ? Colors.redAccent : null,
-            ),
-            tooltip: l10n.gradientSave,
-            onPressed: _toggleFavorite,
-          ),
-          IconButton(
-            icon: const Icon(Icons.code),
-            tooltip: l10n.gradientCopyCode,
-            onPressed: _copyCssCode,
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          Expanded(
-            child: Container(
-              margin: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
-                gradient: _buildGradient(),
-              ),
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.all(16),
-            color: theme.cardColor,
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.gradientAlignment,
-                    style: theme.textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  DropdownButtonFormField<GradientAlignmentType>(
-                    value: _alignmentType,
-                    items: GradientAlignmentType.values.map((type) {
-                      return DropdownMenuItem(
-                        value: type,
-                        child: Text(_translateAlignment(type, l10n)),
-                      );
-                    }).toList(),
-                    onChanged: (newValue) {
-                      if (newValue != null) {
-                        setState(() => _alignmentType = newValue);
-                      }
-                    },
-                    decoration: const InputDecoration(
-                      border: OutlineInputBorder(),
-                    ),
-                    isExpanded: true,
-                  ),
-                  const Divider(height: 32),
-                  Text(l10n.gradientColors, style: theme.textTheme.titleMedium),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    height: 60,
-                    child: ListView.builder(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: _gradientColors.length + 1,
-                      itemBuilder: (context, index) {
-                        if (index == _gradientColors.length) {
-                          return _buildAddColorButton();
-                        }
-                        return _buildColorBox(index, l10n);
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _editColor(int index) async {
-    final Color newColor = await showColorPickerDialog(
-      context,
-      _gradientColors[index],
-    );
-    if (mounted) {
-      setState(() {
-        final updatedColors = List<Color>.from(_gradientColors);
-        updatedColors[index] = newColor;
-        _gradientColors = updatedColors;
-      });
-    }
-  }
-
-  Future<void> _addNewColor() async {
-    final Color newColor = await showColorPickerDialog(context, Colors.green);
-    if (mounted) {
-      setState(() {
-        _gradientColors = [..._gradientColors, newColor];
-      });
-    }
-  }
-
+  /// Copy CSS gradient code to clipboard
   void _copyCssCode() {
-    final colorsString = _gradientColors.map((c) => '#${c.hex}').join(', ');
+    final l10n = AppLocal.of(context);
+    final colorsString = _gradientColors
+        .map((c) => '#${c.value.toRadixString(16).substring(2).toUpperCase()}')
+        .join(', ');
     String cssCode;
+
     if (_alignmentType == GradientAlignmentType.radial) {
       cssCode = 'background: radial-gradient(circle, $colorsString);';
     } else {
@@ -212,17 +122,27 @@ class _GradientGeneratorScreenState
         case GradientAlignmentType.linearBottomLeftTopRight:
           direction = 'to top right';
           break;
+        case GradientAlignmentType.linearLeftRight:
+          direction = 'to right';
+          break;
         default:
           direction = 'to right';
       }
       cssCode = 'background: linear-gradient($direction, $colorsString);';
     }
+
     Clipboard.setData(ClipboardData(text: cssCode));
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(AppLocal.of(context).gradientCodeCopied)),
-    );
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.gradientCodeCopied),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    }
   }
 
+  /// Build gradient based on alignment type
   Gradient _buildGradient() {
     switch (_alignmentType) {
       case GradientAlignmentType.radial:
@@ -254,6 +174,7 @@ class _GradientGeneratorScreenState
     }
   }
 
+  /// Get translated alignment label
   String _translateAlignment(GradientAlignmentType type, AppLocal l10n) {
     switch (type) {
       case GradientAlignmentType.radial:
@@ -269,6 +190,43 @@ class _GradientGeneratorScreenState
     }
   }
 
+  /// Edit color at given index
+  Future<void> _editColor(int index) async {
+    final Color newColor = await showColorPickerDialog(
+      context,
+      _gradientColors[index],
+    );
+    if (mounted) {
+      setState(() {
+        final updatedColors = List<Color>.from(_gradientColors);
+        updatedColors[index] = newColor;
+        _gradientColors = updatedColors;
+      });
+    }
+  }
+
+  /// Add new color to gradient
+  Future<void> _addNewColor() async {
+    final Color newColor = await showColorPickerDialog(context, Colors.green);
+    if (mounted) {
+      setState(() {
+        _gradientColors = [..._gradientColors, newColor];
+      });
+    }
+  }
+
+  /// Remove color at given index
+  void _removeColor(int index) {
+    if (_gradientColors.length > 2) {
+      setState(() {
+        final updatedColors = List<Color>.from(_gradientColors);
+        updatedColors.removeAt(index);
+        _gradientColors = updatedColors;
+      });
+    }
+  }
+
+  /// Build color box widget
   Widget _buildColorBox(int index, AppLocal l10n) {
     return GestureDetector(
       onTap: () => _editColor(index),
@@ -282,6 +240,7 @@ class _GradientGeneratorScreenState
         ),
         child: Stack(
           children: [
+            // Remove button (visible only if more than 2 colors)
             if (_gradientColors.length > 2)
               Positioned(
                 top: -8,
@@ -292,14 +251,11 @@ class _GradientGeneratorScreenState
                     color: Colors.white,
                     size: 20,
                   ),
-                  onPressed: () => setState(() {
-                    final updatedColors = List<Color>.from(_gradientColors);
-                    updatedColors.removeAt(index);
-                    _gradientColors = updatedColors;
-                  }),
+                  onPressed: () => _removeColor(index),
                   tooltip: l10n.gradientRemoveColor,
                 ),
               ),
+            // Copy color code button
             Positioned(
               bottom: 0,
               left: 0,
@@ -307,13 +263,17 @@ class _GradientGeneratorScreenState
               child: IconButton(
                 icon: const Icon(Icons.copy, color: Colors.white, size: 16),
                 onPressed: () {
-                  final hexCode = '#${_gradientColors[index].hex}';
+                  final hexCode =
+                      '#${_gradientColors[index].value.toRadixString(16).substring(2).toUpperCase()}';
                   Clipboard.setData(ClipboardData(text: hexCode));
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('${l10n.copiedMessage}$hexCode')),
+                    SnackBar(
+                      content: Text('${l10n.copiedMessage}$hexCode'),
+                      duration: const Duration(seconds: 1),
+                    ),
                   );
                 },
-                tooltip: l10n.copiedMessage,
+                tooltip: l10n.copy,
               ),
             ),
           ],
@@ -322,6 +282,7 @@ class _GradientGeneratorScreenState
     );
   }
 
+  /// Build add color button
   Widget _buildAddColorButton() {
     return GestureDetector(
       onTap: _addNewColor,
@@ -332,6 +293,149 @@ class _GradientGeneratorScreenState
           border: Border.all(color: Colors.white38),
         ),
         child: const Icon(Icons.add, color: Colors.white70),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocal.of(context);
+    final theme = Theme.of(context);
+    final padding = ResponsiveUtils.getResponsivePadding(context);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.gradientScreenTitle),
+        backgroundColor: theme.scaffoldBackgroundColor,
+        elevation: 0,
+        actions: [
+          // Favorite button
+          IconButton(
+            icon: Icon(
+              _isFavorite ? Icons.favorite : Icons.favorite_border,
+              color: _isFavorite ? Colors.redAccent : null,
+            ),
+            tooltip: l10n.gradientSave,
+            onPressed: _toggleFavorite,
+          ),
+          // Copy CSS code button
+          IconButton(
+            icon: const Icon(Icons.code),
+            tooltip: l10n.gradientCopyCode,
+            onPressed: _copyCssCode,
+          ),
+        ],
+      ),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          // Responsive layout: side by side on large screens, stacked on small
+          bool isWideScreen = constraints.maxWidth > 900;
+
+          if (isWideScreen) {
+            // Wide screen: gradient preview on left, controls on right
+            return Row(
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: Container(
+                    margin: EdgeInsets.all(padding),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      gradient: _buildGradient(),
+                    ),
+                  ),
+                ),
+                Expanded(flex: 1, child: _buildControlPanel(l10n, padding)),
+              ],
+            );
+          } else {
+            // Mobile/tablet: gradient preview on top, controls below
+            return Column(
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: Container(
+                    margin: EdgeInsets.all(padding),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      gradient: _buildGradient(),
+                    ),
+                  ),
+                ),
+                Expanded(flex: 1, child: _buildControlPanel(l10n, padding)),
+              ],
+            );
+          }
+        },
+      ),
+    );
+  }
+
+  /// Build control panel with all gradient controls
+  Widget _buildControlPanel(AppLocal l10n, double padding) {
+    return Container(
+      padding: EdgeInsets.all(padding),
+      color: Theme.of(context).cardColor,
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Alignment section
+            Text(
+              l10n.gradientAlignment,
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<GradientAlignmentType>(
+              value: _alignmentType,
+              items: GradientAlignmentType.values.map((type) {
+                return DropdownMenuItem(
+                  value: type,
+                  child: Text(_translateAlignment(type, l10n)),
+                );
+              }).toList(),
+              onChanged: (newValue) {
+                if (newValue != null) {
+                  setState(() => _alignmentType = newValue);
+                }
+              },
+              decoration: InputDecoration(
+                border: const OutlineInputBorder(),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+              ),
+              isExpanded: true,
+            ),
+            const SizedBox(height: 24),
+
+            // Colors section
+            Text(
+              l10n.gradientColors,
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 80,
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                itemCount: _gradientColors.length + 1,
+                itemBuilder: (context, index) {
+                  if (index == _gradientColors.length) {
+                    return _buildAddColorButton();
+                  }
+                  return _buildColorBox(index, l10n);
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

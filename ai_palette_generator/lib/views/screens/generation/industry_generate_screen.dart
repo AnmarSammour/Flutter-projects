@@ -58,8 +58,9 @@ class _IndustryGenerateScreenState
               tooltip: l10n.savePaletteButton,
               onPressed: () {
                 ref.read(favoritesProvider.notifier).addPalette(palette);
-                ScaffoldMessenger.of(context)
-                    .showSnackBar(SnackBar(content: Text(l10n.paletteSaved)));
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(SnackBar(content: Text(l10n.paletteSaved)));
               },
             ),
             orElse: () => const SizedBox.shrink(),
@@ -86,14 +87,19 @@ class _IndustryGenerateScreenState
               value: paletteState.asData?.value.name != null
                   ? IndustryType.values.firstWhere(
                       (e) => e.name == paletteState.asData!.value.name,
-                      orElse: () => IndustryType.tech)
+                      orElse: () => IndustryType.tech,
+                    )
                   : IndustryType.tech,
               hint: Text(l10n.industryHintText),
               isExpanded: true,
               decoration: const InputDecoration(border: OutlineInputBorder()),
               items: IndustryType.values
-                  .map((type) => DropdownMenuItem(
-                      value: type, child: Text(_translateIndustry(l10n, type))))
+                  .map(
+                    (type) => DropdownMenuItem(
+                      value: type,
+                      child: Text(_translateIndustry(l10n, type)),
+                    ),
+                  )
                   .toList(),
               onChanged: (newValue) {
                 if (newValue != null) {

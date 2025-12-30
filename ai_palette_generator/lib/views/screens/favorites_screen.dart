@@ -1,110 +1,269 @@
-import 'package:ai_palette_generator/models/color_palette.dart';
-import 'package:ai_palette_generator/models/gradient_palette.dart';
 import 'package:ai_palette_generator/controllers/favorites_controller.dart';
 import 'package:ai_palette_generator/controllers/gradient_favorites_controller.dart';
 import 'package:ai_palette_generator/localization/app_local.dart';
-import 'package:ai_palette_generator/views/screens/gradient_generator_screen.dart';
-import 'package:ai_palette_generator/views/widgets/favorite_palette_card.dart';
+import 'package:ai_palette_generator/services/enhanced_theme_service.dart';
+import 'package:ai_palette_generator/utils/error_handler_utils.dart';
+import 'package:ai_palette_generator/utils/responsive_utils.dart';
 import 'package:ai_palette_generator/views/widgets/favorite_gradient_card.dart';
+import 'package:ai_palette_generator/views/widgets/favorite_palette_card.dart';
+import 'package:ai_palette_generator/views/screens/gradient_generator_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class FavoritesScreen extends ConsumerWidget {
+class FavoritesScreen extends ConsumerStatefulWidget {
   const FavoritesScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocal.of(context);
-    final favoritePalettes = ref.watch(favoritesProvider);
-    final favoriteGradients = ref.watch(gradientFavoritesProvider);
+  ConsumerState<FavoritesScreen> createState() => _FavoritesScreenState();
+}
 
-    final allFavorites = [...favoritePalettes, ...favoriteGradients];
-    allFavorites.sort((a, b) {
-      String aId = (a is ColorPalette)
-          ? a.id
-          : (a is GradientPalette)
-          ? a.id
-          : '';
-      String bId = (b is ColorPalette)
-          ? b.id
-          : (b is GradientPalette)
-          ? b.id
-          : '';
-      return bId.compareTo(aId);
-    });
+class _FavoritesScreenState extends ConsumerState<FavoritesScreen>
+    with SingleTickerProviderStateMixin {
+  late TabController _tabController;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 2, vsync: this);
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  /// Navigate to gradient editor with smooth transition
+  void _navigateToGradient(BuildContext context, dynamic gradient) {
+    Navigator.push(
+      context,
+      PageRouteBuilder(
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            GradientGeneratorScreen(
+          existingGradient: gradient,
+        ),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          return FadeTransition(
+            opacity: animation,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, 0.1),
+                end: Offset.zero,
+              ).animate(animation),
+              child: child,
+            ),
+          );
+        },
+        transitionDuration: const Duration(milliseconds: 400),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocal.of(context);
+    final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.navFavorites),
         elevation: 0,
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        backgroundColor: theme.scaffoldBackgroundColor,
+        bottom: TabBar(
+          controller: _tabController,
+          labelColor: EnhancedAppColors.primary,
+          unselectedLabelColor: EnhancedAppColors.textSecondary,
+          indicatorColor: EnhancedAppColors.primary,
+          indicatorSize: TabBarIndicatorSize.label,
+          tabs: [
+            Tab(text: l10n.gradientColors),
+            Tab(text: l10n.homeGeneratePaletteTitle),
+          ],
+        ),
       ),
-      body: allFavorites.isEmpty
-          ? _buildEmptyState(context, l10n)
-          : ListView.builder(
-              padding: const EdgeInsets.all(16.0),
-              itemCount: allFavorites.length,
-              itemBuilder: (context, index) {
-                final item = allFavorites[index];
-                if (item is ColorPalette) {
-                  return FavoritePaletteCard(
-                    palette: item,
-                    onRemove: () => ref
-                        .read(favoritesProvider.notifier)
-                        .removePalette(item.id),
-                  );
-                } else if (item is GradientPalette) {
-                  return FavoriteGradientCard(
-                    gradient: item,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              GradientGeneratorScreen(existingGradient: item),
-                        ),
-                      );
-                    },
-                    onRemove: () => ref
-                        .read(gradientFavoritesProvider.notifier)
-                        .removeGradient(item.id),
-                  );
-                }
-                return const SizedBox.shrink();
-              },
-            ),
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          // Gradient Favorites Tab
+          _buildGradientFavoritesTab(context, l10n),
+
+          // Palette Favorites Tab
+          _buildPaletteFavoritesTab(context, l10n),
+        ],
+      ),
     );
   }
 
-  Widget _buildEmptyState(BuildContext context, AppLocal l10n) {
+  /// Build gradient favorites tab
+  Widget _buildGradientFavoritesTab(BuildContext context, AppLocal l10n) {
+    final gradientFavorites = ref.watch(gradientFavoritesProvider);
+    final padding = ResponsiveUtils.getResponsivePadding(context);
+
+    if (gradientFavorites.isEmpty) {
+      return _buildEmptyState(
+        context,
+        icon: Icons.gradient_outlined,
+        title: l10n.favoritesEmptyTitle,
+        subtitle: l10n.favoritesEmptySubtitle,
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final crossAxisCount = _getCrossAxisCount(constraints.maxWidth);
+        final spacing = ResponsiveUtils.getResponsiveSpacing(
+          context,
+          mobileValue: 10,
+          tabletValue: 12,
+          desktopValue: 16,
+        );
+
+        return GridView.count(
+          padding: EdgeInsets.all(padding),
+          crossAxisCount: crossAxisCount,
+          crossAxisSpacing: spacing,
+          mainAxisSpacing: spacing,
+          childAspectRatio: 1.2,
+          children: gradientFavorites.map((gradient) {
+            return FavoriteGradientCard(
+              gradient: gradient,
+              onTap: () => _navigateToGradient(context, gradient),
+              onDelete: () async {
+                final confirmed = await ErrorHandlerUtils.showConfirmationDialog(
+                  context,
+                  title: l10n.delete,
+                  message: '${l10n.deleteConfirm}?',
+                );
+                if (confirmed && mounted) {
+                  final success = await ref
+                      .read(gradientFavoritesProvider.notifier)
+                      .removeGradient(gradient.id);
+                  if (success && mounted) {
+                    ErrorHandlerUtils.showSuccessSnackBar(
+                      context,
+                      message: l10n.gradientRemovedFromFavorites,
+                    );
+                  }
+                }
+              },
+            );
+          }).toList(),
+        );
+      },
+    );
+  }
+
+  /// Build palette favorites tab
+  Widget _buildPaletteFavoritesTab(BuildContext context, AppLocal l10n) {
+    final paletteFavorites = ref.watch(favoritesProvider);
+    final padding = ResponsiveUtils.getResponsivePadding(context);
+
+    if (paletteFavorites.isEmpty) {
+      return _buildEmptyState(
+        context,
+        icon: Icons.palette_outlined,
+        title: l10n.favoritesEmptyTitle,
+        subtitle: l10n.favoritesEmptySubtitle,
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final crossAxisCount = _getCrossAxisCount(constraints.maxWidth);
+        final spacing = ResponsiveUtils.getResponsiveSpacing(
+          context,
+          mobileValue: 10,
+          tabletValue: 12,
+          desktopValue: 16,
+        );
+
+        return GridView.count(
+          padding: EdgeInsets.all(padding),
+          crossAxisCount: crossAxisCount,
+          crossAxisSpacing: spacing,
+          mainAxisSpacing: spacing,
+          childAspectRatio: 1.0,
+          children: paletteFavorites.map((palette) {
+            return FavoritePaletteCard(
+              palette: palette,
+              onDelete: () async {
+                final confirmed = await ErrorHandlerUtils.showConfirmationDialog(
+                  context,
+                  title: l10n.delete,
+                  message: '${l10n.deleteConfirm}?',
+                );
+                if (confirmed && mounted) {
+                  final success = await ref
+                      .read(favoritesProvider.notifier)
+                      .removePalette(palette.id);
+                  if (success && mounted) {
+                    ErrorHandlerUtils.showSuccessSnackBar(
+                      context,
+                      message: '${l10n.delete} ${l10n.success}',
+                    );
+                  }
+                }
+              },
+            );
+          }).toList(),
+        );
+      },
+    );
+  }
+
+  /// Build empty state view
+  Widget _buildEmptyState(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String subtitle,
+  }) {
+    final theme = Theme.of(context);
+    final padding = ResponsiveUtils.getResponsivePadding(context);
+
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32.0),
+        padding: EdgeInsets.all(padding),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.favorite_border, size: 80, color: Colors.grey[500]),
+            Icon(
+              icon,
+              size: 64,
+              color: Colors.grey.shade400,
+            ),
             const SizedBox(height: 24),
             Text(
-              l10n.favoritesEmptyTitle,
-              style: Theme.of(context).textTheme.headlineMedium,
+              title,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 12),
             Text(
-              l10n.favoritesEmptySubtitle,
-              style: Theme.of(context).textTheme.bodyLarge,
+              subtitle,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: Colors.grey.shade600,
+              ),
               textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 32),
-            ElevatedButton.icon(
-              onPressed: () => Navigator.pop(context),
-              icon: const Icon(Icons.arrow_back),
-              label: const Text('ابدأ الإنشاء'),
             ),
           ],
         ),
       ),
     );
+  }
+
+  /// Get responsive grid columns based on screen width
+  int _getCrossAxisCount(double screenWidth) {
+    if (screenWidth >= 1200) {
+      return 4; // Desktop: 4 columns
+    } else if (screenWidth >= 900) {
+      return 3; // Large tablet: 3 columns
+    } else if (screenWidth >= 600) {
+      return 2; // Tablet: 2 columns
+    } else {
+      return 1; // Mobile: 1 column
+    }
   }
 }

@@ -1,5 +1,6 @@
 import 'package:ai_palette_generator/localization/app_local.dart';
-import 'package:ai_palette_generator/services/theme_service.dart'; 
+import 'package:ai_palette_generator/services/enhanced_theme_service.dart';
+import 'package:ai_palette_generator/utils/responsive_utils.dart';
 import 'package:ai_palette_generator/views/screens/generation/ai_generate_screen.dart';
 import 'package:ai_palette_generator/views/screens/generation/base_color_generate_screen.dart';
 import 'package:ai_palette_generator/views/screens/generation/industry_generate_screen.dart';
@@ -13,18 +14,60 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
+  /// Navigate to a new screen with smooth transition
   void _navigateTo(BuildContext context, Widget screen) {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => screen),
+      PageRouteBuilder(
+        pageBuilder: (context, animation, secondaryAnimation) => screen,
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          return FadeTransition(
+            opacity: animation,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, 0.1),
+                end: Offset.zero,
+              ).animate(animation),
+              child: child,
+            ),
+          );
+        },
+        transitionDuration: const Duration(milliseconds: 400),
+      ),
     );
+  }
+
+  /// Get responsive grid columns based on screen width
+  int _getCrossAxisCount(double screenWidth) {
+    if (screenWidth >= 1200) {
+      return 4; // Desktop: 4 columns
+    } else if (screenWidth >= 900) {
+      return 3; // Large tablet: 3 columns
+    } else if (screenWidth >= 600) {
+      return 2; // Tablet landscape: 2 columns
+    } else {
+      return 1; // Mobile: 1 column (full width)
+    }
+  }
+
+  /// Get responsive aspect ratio for grid items
+  double _getChildAspectRatio(double screenWidth) {
+    if (screenWidth >= 1200) {
+      return 1.3; // Desktop: wider cards
+    } else if (screenWidth >= 600) {
+      return 1.0; // Tablet: balanced cards
+    } else {
+      return 1.1; // Mobile: slightly wider
+    }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Get localization instance
     final l10n = AppLocal.of(context);
     final theme = Theme.of(context);
 
+    // Define all available generation options
     final List<Map<String, dynamic>> options = [
       {
         'title': l10n.homeAiGeneratorTitle,
@@ -70,45 +113,96 @@ class HomeScreen extends ConsumerWidget {
       },
     ];
 
+    // Get responsive values
+    final padding = ResponsiveUtils.getResponsivePadding(context);
+    final isMobile = ResponsiveUtils.isMobile(context);
+
+    final titleFontSize = ResponsiveUtils.getResponsiveFontSize(
+      context,
+      mobileSize: 24,
+      tabletSize: 28,
+      desktopSize: 32,
+    );
+
+    final subtitleFontSize = ResponsiveUtils.getResponsiveFontSize(
+      context,
+      mobileSize: 12,
+      tabletSize: 13,
+      desktopSize: 14,
+    );
+
     return Scaffold(
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Header Section with Title and Subtitle
             Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                AppSpacing.lg,
-                AppSpacing.md,
-                AppSpacing.md,
+              padding: EdgeInsets.fromLTRB(
+                padding,
+                padding * 1.2,
+                padding,
+                padding * 0.8,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // App Title
                   Text(
                     l10n.appTitle,
-                    style: theme.textTheme.headlineLarge,
+                    style: theme.textTheme.headlineLarge?.copyWith(
+                      fontSize: titleFontSize,
+                      fontWeight: FontWeight.bold,
+                      color: EnhancedAppColors.textPrimary,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    'Create beautiful color palettes',
-                    style: theme.textTheme.bodyMedium,
+                  SizedBox(height: isMobile ? 8 : 12),
+
+                  // Subtitle
+                  SizedBox(
+                    width: double.maxFinite,
+                    child: Text(
+                      l10n.homeGeneratePaletteSubtitle,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontSize: subtitleFontSize,
+                        color: EnhancedAppColors.textSecondary,
+                        height: 1.4,
+                      ),
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ],
               ),
             ),
+
+            // Grid Section - Responsive Grid Layout
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final int crossAxisCount = _getCrossAxisCount(constraints.maxWidth);
-                  
-                  final double childAspectRatio = _getChildAspectRatio(constraints.maxWidth);
+                  // Calculate grid parameters based on screen width
+                  final int crossAxisCount = _getCrossAxisCount(
+                    constraints.maxWidth,
+                  );
+
+                  final double childAspectRatio = _getChildAspectRatio(
+                    constraints.maxWidth,
+                  );
+
+                  final double spacing = ResponsiveUtils.getResponsiveSpacing(
+                    context,
+                    mobileValue: 10,
+                    tabletValue: 14,
+                    desktopValue: 18,
+                  );
 
                   return GridView.count(
-                    padding: const EdgeInsets.all(AppSpacing.md),
+                    padding: EdgeInsets.all(padding),
                     crossAxisCount: crossAxisCount,
-                    crossAxisSpacing: AppSpacing.md,
-                    mainAxisSpacing: AppSpacing.md,
+                    crossAxisSpacing: spacing,
+                    mainAxisSpacing: spacing,
                     childAspectRatio: childAspectRatio,
                     children: options.map((option) {
                       return OptionCard(
@@ -127,27 +221,5 @@ class HomeScreen extends ConsumerWidget {
         ),
       ),
     );
-  }
-
-  int _getCrossAxisCount(double screenWidth) {
-    if (screenWidth >= 1200) {
-      return 4; // Desktop
-    } else if (screenWidth >= 900) {
-      return 3; // Large tablet
-    } else if (screenWidth >= 600) {
-      return 2; // Small tablet / landscape 
-    } else {
-      return 2; // Mobile
-    }
-  }
-
-  double _getChildAspectRatio(double screenWidth) {
-    if (screenWidth >= 1200) {
-      return 1.3;
-    } else if (screenWidth >= 600) {
-      return 1.1;
-    } else {
-      return 0.95;
-    }
   }
 }

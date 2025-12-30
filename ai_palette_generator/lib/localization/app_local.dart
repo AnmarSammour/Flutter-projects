@@ -2,13 +2,15 @@ import 'package:flutter/material.dart';
 
 class AppLocal {
   final Locale locale;
+
   AppLocal(this.locale);
 
   static AppLocal of(BuildContext context) =>
-      Localizations.of<AppLocal>(context, AppLocal)!;
+      Localizations.of(context, AppLocal)!;
 
   static const supportedLocales = [Locale('ar'), Locale('en')];
-  static const LocalizationsDelegate<AppLocal> delegate = _AppLocalDelegate();
+
+  static const LocalizationsDelegate delegate = _AppLocalDelegate();
 
   // --- ARABIC ---
   static final Map<String, String> _ar = {
@@ -121,6 +123,7 @@ class AppLocal {
     'gradientCopyCode': 'نسخ كود CSS',
     'gradientCodeCopied': 'تم نسخ كود CSS للتدرج!',
     'gradientSaved': 'تم حفظ التدرج في المفضلة!',
+    'gradientRemovedFromFavorites': 'تم الحذف من المفضلة',
     'alignLinear': 'خطي',
     'alignRadial': 'شعاعي',
     'alignLinearLeftRight': 'خطي (من اليسار لليمين)',
@@ -154,7 +157,6 @@ class AppLocal {
     'edit': 'تعديل',
     'save': 'حفظ',
     'back': 'رجوع',
-
     'appDescription': 'مولد لوحات ألوان قوي وسهل الاستخدام مع ميزات AI متقدمة',
     'faqTitle': 'الأسئلة الشائعة',
     'faqQuestion1': 'كيف أنشئ لوحة ألوان؟',
@@ -165,6 +167,49 @@ class AppLocal {
     'faqQuestion3': 'كيف أغير اللغة؟',
     'faqAnswer3':
         'انتقل إلى الإعدادات واختر اللغة المفضلة (العربية أو الإنجليزية)',
+
+    // Share & Copy Features
+    'shareColor': 'مشاركة اللون',
+    'shareGradient': 'مشاركة التدرج',
+    'sharePalette': 'مشاركة اللوحة',
+    'copyHex': 'نسخ Hex',
+    'copyRgb': 'نسخ RGB',
+    'copyHsl': 'نسخ HSL',
+    'copyFlutterCode': 'نسخ كود Flutter',
+    'copyCss': 'نسخ CSS',
+    'colorCopiedFormat': 'تم نسخ اللون: ',
+
+    // Export Features
+    'export': 'تصدير',
+    'exportAsJson': 'تصدير JSON',
+    'exportAsCsv': 'تصدير CSV',
+    'exportAsFlutter': 'تصدير كود Flutter',
+    'exportedSuccessfully': 'تم التصدير بنجاح',
+
+    // History & Collections
+    'history': 'السجل',
+    'clearHistory': 'مسح السجل',
+    'noHistory': 'لا يوجد سجل',
+    'collections': 'المجموعات',
+    'createCollection': 'إنشاء مجموعة',
+    'collectionName': 'اسم المجموعة',
+    'addToCollection': 'إضافة إلى مجموعة',
+    'removeFromCollection': 'إزالة من المجموعة',
+
+    // Search & Filter
+    'searchColors': 'البحث عن الألوان',
+    'searchFavorites': 'البحث في المفضلة',
+    'noResultsFound': 'لم يتم العثور على نتائج',
+    'filter': 'تصفية',
+
+    // Color Analytics
+    'colorInfo': 'معلومات اللون',
+    'hexColor': 'Hex',
+    'rgbColor': 'RGB',
+    'hslColor': 'HSL',
+    'brightness': 'السطوع',
+    'saturation': 'التشبع',
+    'lightness': 'الخفة',
   };
 
   // --- ENGLISH ---
@@ -281,6 +326,7 @@ class AppLocal {
     'gradientCopyCode': 'Copy CSS Code',
     'gradientCodeCopied': 'CSS Gradient code copied!',
     'gradientSaved': 'Gradient saved to favorites!',
+    'gradientRemovedFromFavorites': 'Removed from favorites',
     'alignLinear': 'Linear',
     'alignRadial': 'Radial',
     'alignLinearLeftRight': 'Linear (Left to Right)',
@@ -314,7 +360,6 @@ class AppLocal {
     'edit': 'Edit',
     'save': 'Save',
     'back': 'Back',
-
     'appDescription':
         'A powerful and easy-to-use color palette generator with advanced AI features',
     'faqTitle': 'Frequently Asked Questions',
@@ -327,6 +372,49 @@ class AppLocal {
     'faqQuestion3': 'How do I change the language?',
     'faqAnswer3':
         'Go to Settings and choose your preferred language (Arabic or English)',
+
+    // Share & Copy Features
+    'shareColor': 'Share Color',
+    'shareGradient': 'Share Gradient',
+    'sharePalette': 'Share Palette',
+    'copyHex': 'Copy Hex',
+    'copyRgb': 'Copy RGB',
+    'copyHsl': 'Copy HSL',
+    'copyFlutterCode': 'Copy Flutter Code',
+    'copyCss': 'Copy CSS',
+    'colorCopiedFormat': 'Color copied: ',
+
+    // Export Features
+    'export': 'Export',
+    'exportAsJson': 'Export as JSON',
+    'exportAsCsv': 'Export as CSV',
+    'exportAsFlutter': 'Export as Flutter Code',
+    'exportedSuccessfully': 'Exported successfully',
+
+    // History & Collections
+    'history': 'History',
+    'clearHistory': 'Clear History',
+    'noHistory': 'No History',
+    'collections': 'Collections',
+    'createCollection': 'Create Collection',
+    'collectionName': 'Collection Name',
+    'addToCollection': 'Add to Collection',
+    'removeFromCollection': 'Remove from Collection',
+
+    // Search & Filter
+    'searchColors': 'Search Colors',
+    'searchFavorites': 'Search Favorites',
+    'noResultsFound': 'No results found',
+    'filter': 'Filter',
+
+    // Color Analytics
+    'colorInfo': 'Color Information',
+    'hexColor': 'Hex',
+    'rgbColor': 'RGB',
+    'hslColor': 'HSL',
+    'brightness': 'Brightness',
+    'saturation': 'Saturation',
+    'lightness': 'Lightness',
   };
 
   static final Map<String, Map<String, String>> _localizedValues = {
@@ -528,6 +616,8 @@ class AppLocal {
       _localizedValues[locale.languageCode]!['gradientCodeCopied']!;
   String get gradientSaved =>
       _localizedValues[locale.languageCode]!['gradientSaved']!;
+  String get gradientRemovedFromFavorites =>
+      _localizedValues[locale.languageCode]!['gradientRemovedFromFavorites']!;
   String get alignLinear =>
       _localizedValues[locale.languageCode]!['alignLinear']!;
   String get alignRadial =>
@@ -567,7 +657,6 @@ class AppLocal {
   String get edit => _localizedValues[locale.languageCode]!['edit']!;
   String get save => _localizedValues[locale.languageCode]!['save']!;
   String get back => _localizedValues[locale.languageCode]!['back']!;
-
   String get appDescription =>
       _localizedValues[locale.languageCode]!['appDescription']!;
   String get faqTitle => _localizedValues[locale.languageCode]!['faqTitle']!;
@@ -583,6 +672,69 @@ class AppLocal {
       _localizedValues[locale.languageCode]!['faqQuestion3']!;
   String get faqAnswer3 =>
       _localizedValues[locale.languageCode]!['faqAnswer3']!;
+
+  // Share & Copy Features
+  String get shareColor =>
+      _localizedValues[locale.languageCode]!['shareColor']!;
+  String get shareGradient =>
+      _localizedValues[locale.languageCode]!['shareGradient']!;
+  String get sharePalette =>
+      _localizedValues[locale.languageCode]!['sharePalette']!;
+  String get copyHex => _localizedValues[locale.languageCode]!['copyHex']!;
+  String get copyRgb => _localizedValues[locale.languageCode]!['copyRgb']!;
+  String get copyHsl => _localizedValues[locale.languageCode]!['copyHsl']!;
+  String get copyFlutterCode =>
+      _localizedValues[locale.languageCode]!['copyFlutterCode']!;
+  String get copyCss => _localizedValues[locale.languageCode]!['copyCss']!;
+  String get colorCopiedFormat =>
+      _localizedValues[locale.languageCode]!['colorCopiedFormat']!;
+
+  // Export Features
+  String get export => _localizedValues[locale.languageCode]!['export']!;
+  String get exportAsJson =>
+      _localizedValues[locale.languageCode]!['exportAsJson']!;
+  String get exportAsCsv =>
+      _localizedValues[locale.languageCode]!['exportAsCsv']!;
+  String get exportAsFlutter =>
+      _localizedValues[locale.languageCode]!['exportAsFlutter']!;
+  String get exportedSuccessfully =>
+      _localizedValues[locale.languageCode]!['exportedSuccessfully']!;
+
+  // History & Collections
+  String get history => _localizedValues[locale.languageCode]!['history']!;
+  String get clearHistory =>
+      _localizedValues[locale.languageCode]!['clearHistory']!;
+  String get noHistory => _localizedValues[locale.languageCode]!['noHistory']!;
+  String get collections =>
+      _localizedValues[locale.languageCode]!['collections']!;
+  String get createCollection =>
+      _localizedValues[locale.languageCode]!['createCollection']!;
+  String get collectionName =>
+      _localizedValues[locale.languageCode]!['collectionName']!;
+  String get addToCollection =>
+      _localizedValues[locale.languageCode]!['addToCollection']!;
+  String get removeFromCollection =>
+      _localizedValues[locale.languageCode]!['removeFromCollection']!;
+
+  // Search & Filter
+  String get searchColors =>
+      _localizedValues[locale.languageCode]!['searchColors']!;
+  String get searchFavorites =>
+      _localizedValues[locale.languageCode]!['searchFavorites']!;
+  String get noResultsFound =>
+      _localizedValues[locale.languageCode]!['noResultsFound']!;
+  String get filter => _localizedValues[locale.languageCode]!['filter']!;
+
+  // Color Analytics
+  String get colorInfo => _localizedValues[locale.languageCode]!['colorInfo']!;
+  String get hexColor => _localizedValues[locale.languageCode]!['hexColor']!;
+  String get rgbColor => _localizedValues[locale.languageCode]!['rgbColor']!;
+  String get hslColor => _localizedValues[locale.languageCode]!['hslColor']!;
+  String get brightness =>
+      _localizedValues[locale.languageCode]!['brightness']!;
+  String get saturation =>
+      _localizedValues[locale.languageCode]!['saturation']!;
+  String get lightness => _localizedValues[locale.languageCode]!['lightness']!;
 }
 
 // Delegate class

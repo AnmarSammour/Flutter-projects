@@ -5,12 +5,12 @@ import 'package:flutter/services.dart';
 
 class FavoritePaletteCard extends StatelessWidget {
   final ColorPalette palette;
-  final VoidCallback onRemove;
+  final VoidCallback onDelete;
 
   const FavoritePaletteCard({
     super.key,
     required this.palette,
-    required this.onRemove,
+    required this.onDelete,
   });
 
   @override
@@ -67,7 +67,7 @@ class FavoritePaletteCard extends StatelessWidget {
                 ),
                 IconButton(
                   icon: Icon(Icons.delete_outline, color: Colors.red[300]),
-                  onPressed: onRemove,
+                  onPressed: onDelete,
                   tooltip: l10n.removeFavoriteTooltip,
                 ),
               ],
