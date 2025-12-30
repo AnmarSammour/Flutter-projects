@@ -1,4 +1,4 @@
-import 'package:ai_palette_generator/services/theme_service.dart'; 
+import 'package:ai_palette_generator/services/theme_service.dart';
 import 'package:flutter/material.dart';
 
 class OptionCard extends StatefulWidget {
@@ -58,8 +58,9 @@ class _OptionCardState extends State<OptionCard> {
               ),
               padding: const EdgeInsets.all(AppSpacing.md),
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch, 
                 children: [
                   Container(
                     padding: const EdgeInsets.all(AppSpacing.md),
@@ -70,28 +71,30 @@ class _OptionCardState extends State<OptionCard> {
                     child: Icon(
                       widget.icon,
                       color: widget.color,
-                      size: 40,
+                      size: 36, 
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.md),
-                  Text(
-                    widget.title,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
+                  const SizedBox(height: AppSpacing.sm), 
+                  Expanded( 
+                    child: Text(
+                      widget.title,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textPrimary,
+                          ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: AppSpacing.sm),
+                  const SizedBox(height: AppSpacing.xs), 
                   Text(
                     widget.subtitle,
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppColors.textSecondary,
-                      height: 1.4,
-                    ),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AppColors.textSecondary,
+                          height: 1.3,
+                        ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
