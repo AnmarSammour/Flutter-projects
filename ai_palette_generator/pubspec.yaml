@@ -48,6 +48,7 @@ dependencies:
   palette_generator: ^0.3.3+7
   path_provider: ^2.1.5
   share_plus: ^11.1.0
+  shared_preferences: ^2.5.4
 
 dev_dependencies:
   build_runner: ^2.5.4
@@ -71,7 +72,7 @@ flutter:
   # the material Icons class.
   uses-material-design: true
   assets:
-    - .env 
+    - .env
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg
